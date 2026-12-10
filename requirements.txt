@@ -1,0 +1,11 @@
+# Versions used for the reported runs (Python 3.10).
+# torch was the CUDA 12.4 build: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+scikit-learn==1.7.2
+xgboost==3.2.0
+lightgbm==4.7.0
+joblib==1.5.3
+torch==2.6.0
+torch_geometric==2.8.0

@@ -1,0 +1,16 @@
+# Patient data and model outputs must never be committed.
+data/
+outputs/
+*.npy
+*.npz
+*.pkl
+*.pt
+*.joblib
+*.csv
+*.parquet
+*.xlsx
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
