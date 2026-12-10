@@ -1,0 +1,479 @@
+prompt_index,category,display_name,modalities,prediction_subset,terminology_and_attribute_definition,output_coding_rules,severity_tier_rules,coded_attributes
+1,HEPATIC_CYST,Hepatic cyst,"US, CT",Included,"Synonyms: hepatic cyst, liver cyst, biliary cyst, hepatic cystic lesion, 간낭종, 간 낭종.
+
+Allowed internal semantic findings:
+- `subtype`: `simple`, `complicated_or_complex`, `pld`
+- size keys
+- `complications`: `rupture`, `infection`, `hemorrhage`, `pain`, `other`
+- `features`: `septation`, `thick_wall`, `mural_nodule`, `solid_component`, `internal_debris`, `irregular_wall`, `calcified_wall`, `suspicious_cystic_neoplasm`
+
+Rules:
+- Unqualified `hepatic cyst`/`liver cyst` without complex terms → `subtype=""simple""`.
+- Septation or another complex feature → `subtype=""complicated_or_complex""`.
+- `pld` requires explicit PLD/polycystic liver disease wording; multiple cysts alone remain `simple`.","`SUBTYPE`: `simple→0`, `complicated_or_complex→1`, `pld→2`
+- `SIZE`: decimal `size_value`
+- `COMPLICATIONS`: generic cyst complication codes","- `1`: simple cyst, size unknown or <100 mm
+- `2`: simple cyst, size ≥100 mm
+- `3`: complicated/complex cyst, PLD, or suspicious/malignant cystic feature",SUBTYPE|SIZE|COMPLICATIONS
+2,FATTY_LIVER,Fatty liver,"US, CT",Included,"Synonyms: hepatic steatosis, fatty infiltration, diffuse fatty infiltration, fatty change, fatty liver disease, increased liver echogenicity, 지방간, 간지방증.
+
+Allowed internal semantic findings:
+- `texture`: US values `bright_liver`, `increased_echogenicity`, `vascular_blurring`, `deep_attenuation`, `liver_kidney_contrast`, `other`; CT values `low_density`, `low_attenuation`, `liver_spleen_attenuation_difference`, `other`
+- `grade`
+- `change`
+
+Requires diffuse steatosis wording. Focal fat deposition/sparing/change alone is excluded.","US `TEXTURE` priority and code:
+
+1. `deep_attenuation→2`
+2. `vascular_blurring→1`
+3. `liver_kidney_contrast→3`
+4. `bright_liver` or `increased_echogenicity→0`
+5. `other→4`
+
+CT `TEXTURE` priority and code:
+
+1. `liver_spleen_attenuation_difference→1`
+2. `low_density` or `low_attenuation→0`
+3. `other→2`",- `1/2/3`: mild/moderate/severe grade; unspecified → `1`,TEXTURE
+3,RENAL_CYST,Renal cyst,"US, CT",Included,"Synonyms: renal cyst, kidney cyst, renal cystic lesion, simple renal cyst, Bosniak cyst, renal sinus cyst, parapelvic cyst, 신낭종, 신장 낭종.
+
+Allowed internal semantic findings:
+- `subtype`: `bosniak_I_or_simple`, `bosniak_II`, `bosniak_I_or_II`, `bosniak_IIF`, `bosniak_III`, `bosniak_IV`, `complex_ungraded`
+- size keys
+- `laterality`
+- `features`: `septation`, `thick_septa`, `enhancement`, `enhancing_nodule`, `solid_component`, `mural_nodule`, `irregular_wall`, `rim_calcification`, `mural_calcification`, `malignancy_concern`
+
+Rules:
+- `simple renal cyst` or Bosniak I → `bosniak_I_or_simple`.
+- Bosniak II/IIF/III/IV → matching subtype.
+- `Bosniak I or II` → preserve as `bosniak_I_or_II`; do not force the raw extraction to I.
+- Explicitly complex but ungraded → `complex_ungraded`.
+- Aggregate laterality across all current cysts.
+- **[v3.2]** An unqualified `renal cyst` with no Bosniak grade and no complex wording leaves `subtype` unset (`-1`) per §2.5. Do not default it to `bosniak_I_or_simple`. `laterality` is still mandatory whenever a side is named (§2.5).","`SUBTYPE`:
+  - `bosniak_I_or_simple→0`
+  - `bosniak_II→1`
+  - `bosniak_I_or_II→0` in the existing final schema; preserve the ambiguity in the internal audit representation before expansion
+  - `bosniak_IIF→2`
+  - `bosniak_III→3`
+  - `bosniak_IV→4`
+  - `complex_ungraded→5`
+- `SIZE`: decimal `size_value`
+- `LOCATION`: generic kidney laterality mapping","- `1`: Bosniak I, Bosniak II, `Bosniak I or II`, simple cyst, or ungraded cyst without complex/high-risk evidence
+- `2`: Bosniak IIF, or `complex_ungraded` without an enhancing nodule, solid component, or explicit malignancy concern
+- `3`: Bosniak III, Bosniak IV, an enhancing nodule, solid component, or explicit cystic malignancy concern
+- Cyst size alone does not raise the tier.",SUBTYPE|SIZE|LOCATION
+4,GB_POLYP,Gallbladder polyp,"US, CT",Included,"Synonyms: gallbladder polyp, GB polyp, cholesterol polyp, polypoid lesion of the gallbladder, nodular hyperechoic focus in the GB wall when interpreted as a polyp, enhancing polypoid nodule in the GB, 담낭 용종, 담낭 콜레스테롤 용종.
+
+Allowed internal semantic findings:
+- size keys
+- `count`
+- `subtype`: `cholesterol`, `adenoma`, `inflammatory`, `malignant_or_suspicious`, `other_unspecified`
+- `change`
+- `features`: `suspicious`, `malignant`
+
+Rules:
+- Assign `cholesterol` only when explicitly stated.
+- An untyped polyp → `other_unspecified`.
+- US and CT are independent.","`SIZE`: decimal `size_value`
+- `COUNT`: generic count mapping
+- `SUBTYPE`: `cholesterol→0`, `adenoma→1`, `inflammatory→2`, `malignant_or_suspicious→3`, `other_unspecified→4`","- `1`: <5 mm, or size unknown
+- `2`: 5–9 mm
+- `3`: ≥10 mm, malignant/suspicious subtype, rapid growth, or gallbladder co-occurrence override under §7.3",SIZE|COUNT|SUBTYPE
+5,CHOLECYSTECTOMY,Cholecystectomy state,"US, CT",Excluded,"Synonyms: s/p cholecystectomy, post cholecystectomy, cholecystectomy state, cholecystectomized state, gallbladder surgically absent, 담낭절제술 후.
+
+Allowed internal semantic findings: none.",No finding fields.,- `1`: postoperative state present,
+6,FAT_DENSITY_NODULE,Fat-density nodule,"US, CT",Included,"Synonyms and close report terms: fat density lesion, fat-containing lesion, fat-containing nodule, focal discrete fatty nodule, lipoma, hepatic lipoma, intrapancreatic lipoma, pancreatic lipoma, hepatopancreatic fat-containing lesion/nodule, 지방종, 지방밀도 병변, 간 지방성 결절, 간 지방종, 췌장 지방종.
+
+Allowed internal semantic findings:
+- `organ`: `liver`, `pancreas`
+- `texture`: `fat_density`, `fat_containing`
+- size keys
+- `change`
+- `features`: `suspicious`
+
+Rules:
+- Requires a discrete liver or pancreatic nodule/lesion.
+- Diffuse fatty liver/pancreas and focal fat deposition/sparing are not this label.
+- Renal fat-containing tumours belong to `ANGIOMYOLIPOMA`.
+- Body-wall, muscle, mesenteric, omental, and unrelated retroperitoneal lipomas are excluded.","`TEXTURE`: `fat_density→0`, `fat_containing→1`; when both occur, prefer `fat_density`
+- `SIZE`: decimal `size_value`
+- Internal `organ` is retained for modality-scope validation but has no existing final column and is discarded before final emission.","- `1`: <10 mm or size unknown
+- `2`: ≥10 mm
+- `3`: explicitly large, increasing, or suspicious",TEXTURE|SIZE
+7,GB_STONE,Gallbladder stone,"US, CT",Included,"Synonyms: gallstone, gallbladder stone, cholelithiasis, GB sludge, sludge ball, mobile hyperechoic foci in the GB when interpreted as a stone, 담석, 담낭결석.
+
+Allowed internal semantic findings:
+- size keys
+- `count`
+- `subtype`: `mobile`, `nonmobile_impacted`, `sludge_ball`, `sludge`
+- `complications`: `cholecystitis`, `obstruction_impaction`, `other`
+
+Rules:
+- Sludge without stone → `sludge`; sludge ball → `sludge_ball`.
+- Stone with sludge retains the stated stone subtype.
+- Do not infer a stone from twinkling alone.","`SIZE`: decimal `size_value`
+- `COUNT`: generic count mapping
+- `SUBTYPE`: `mobile→0`, `nonmobile_impacted→1`, `sludge_ball→2`, `sludge→3`
+- `COMPLICATIONS`: `cholecystitis→0`, `obstruction_impaction→1`, `other→2`","- `1`: uncomplicated single stone <10 mm or size unknown
+- `2`: multiple stones, single stone ≥10 mm, sludge ball, or nonmobile/impacted stone without cholecystitis
+- `3`: cholecystitis, obstruction/impaction complication, or gallbladder co-occurrence override",SIZE|COUNT|SUBTYPE|COMPLICATIONS
+8,RENAL_STONE,Renal stone,"US, CT",Included,"Synonyms and broader equivalent report terms: renal stone, kidney stone, nephrolithiasis, ureter stone, ureterolithiasis, urinary tract stone, urinary calculus, urinary calculi, urolithiasis, bladder stone, vesical calculus, cystolithiasis, 요로결석, 신결석, 요관결석, 방광결석.
+
+Allowed internal semantic findings:
+- size keys
+- `count`
+- `location`: `kidney`, `ureter`, `UVJ`, `UPJ`, `bladder`
+- `laterality`
+- `complications`: `hydronephrosis`, `obstruction`, `infection`, `other`
+
+Rules:
+- A renal echogenic focus supports this label only when the report states or suspects a stone.
+- Parenchymal calcification or UBO alone is excluded.","`SIZE`: decimal `size_value`
+- `COUNT`: generic count mapping
+- `LOCATION`: `kidney→0`, `ureter→1`, `UVJ→2`, `UPJ→3`, `bladder→4`
+- `COMPLICATIONS`: `hydronephrosis→0`, `obstruction→1`, `infection→2`, `other→3`
+- Internal `laterality` is QA information and has no existing final column.","- `1`: single uncomplicated stone or size unknown
+- `2`: multiple stone or explicitly large stone
+- `3`: hydronephrosis, obstruction, infection, or obstructive uropathy",SIZE|COUNT|LOCATION|COMPLICATIONS
+9,HEMANGIOMA,Hemangioma,"US, CT",Included,"Synonyms: hepatic hemangioma, liver hemangioma, hemangioma, 간혈관종.
+
+Allowed internal semantic findings:
+- `texture`: `hyperechoic`, `echogenic`, `atypical`
+- `flow`: `centripetal_fill_in`, `peripheral_nodular_enhancement`
+- `subtype`: `typical`, `atypical`
+- `count`
+- size keys
+- `complications`: `symptomatic`
+- `features`: `high_concern`
+
+A bare definite arrow interpretation is `assert=1`; hedged/rule-out interpretation is `assert=2`.
+
+**[v3.2]** `subtype` requires a literal `typical` / `atypical`; a classic description populates `texture` and `flow` instead (§2.5). Conversely, a stated echo descriptor (`hyperechoic`, `echogenic`) and a countable lesion are mandatory extractions — do not leave `TEXTURE`/`COUNT` at `-1` when the report states them.","`TEXTURE`: `atypical→1`; otherwise `hyperechoic/echogenic→0`
+- `FLOW`: `peripheral_nodular_enhancement→1`; otherwise `centripetal_fill_in→0`
+- `SUBTYPE`: `typical→0`, `atypical→1`
+- `COUNT`: generic count mapping
+- `SIZE`: decimal `size_value`","- `1`: <30 mm or size unknown
+- `2`: 30–50 mm inclusive
+- `3`: >50 mm, giant, symptomatic, atypical/high concern",TEXTURE|FLOW|SUBTYPE|COUNT|SIZE
+10,FUNDAL_ADENOMYOMATOSIS,Fundal adenomyomatosis,"US, CT",Included,"Synonyms and broader equivalent report terms: gallbladder adenomyomatosis, GB adenomyomatosis, GB ADM, adenomyomatosis of the gallbladder, fundal adenomyomatosis, segmental adenomyomatosis, diffuse adenomyomatosis, ADM, segmental ADM, fundal type ADM, focal wall thickening of the GB fundus when interpreted as adenomyomatosis, 담낭선근종증.
+
+Allowed internal semantic findings:
+- `subtype`: `fundal`, `segmental`, `diffuse`
+- `texture`: `rokitansky_aschoff_sinus`, `intramural_cystic_spaces`, `pearl_necklace_sign`, `comet_tail`
+- `features`: `mass_like_wall_thickening`, `suspicious`
+
+Rules:
+- `comet_tail` texture is valid only for US.
+- Wall thickening without an adenomyomatosis interpretation does not support this label.
+- Do not additionally annotate chronic cholecystitis unless explicitly diagnosed.","`SUBTYPE`: `fundal→0`, `segmental→1`, `diffuse→2`
+- `TEXTURE`: `comet_tail→1`; otherwise any of `rokitansky_aschoff_sinus`, `intramural_cystic_spaces`, `pearl_necklace_sign→0`
+- Never map `comet_tail` to the CT field.","- `1`: fundal/typical
+- `2`: segmental or diffuse
+- `3`: suspicious mass-like wall thickening",SUBTYPE|TEXTURE
+11,CLONORCHIASIS,Clonorchiasis,"US, CT",Included,"Synonyms: clonorchis, clonorchiasis, liver fluke, 간흡충. The bare abbreviation `CS` is excluded.
+
+Allowed internal semantic findings:
+- `texture`: `IHD_wall_thickening`, `periductal_change`
+- `location`: `peripheral_IHD`, `diffuse_IHD`
+- `grade`
+- `complications`: `cholangitis`, `obstruction`","`TEXTURE`: `IHD_wall_thickening→0`, `periductal_change→1`
+- `LOCATION`: `peripheral_IHD→0`, `diffuse_IHD→1`","- `1`: mild/focal or unspecified
+- `2`: diffuse/widespread
+- `3`: cholangitis or obstruction complication",TEXTURE|LOCATION
+12,ATHEROSCLEROTIC_CALCIFICATION,Atherosclerotic calcification,CT,Excluded,"Synonyms: aortic calcification, atherosclerotic calcification, vascular calcification, 대동맥 석회화, 죽상경화성 석회화.
+
+Allowed internal semantic findings:
+- `grade`
+- `features`: `aneurysm`",No finding fields.,"- `1`: mild or unspecified
+- `2`: moderate
+- `3`: severe/marked or aneurysm feature",
+13,LIVER_CIRRHOSIS,Liver cirrhosis,"US, CT",Included,"Synonyms: LC, liver cirrhosis, cirrhosis, cirrhotic liver, 간경변.
+
+Allowed internal semantic findings:
+- `subtype`: `morphologic_cirrhosis_or_LC`, `chronic_liver_disease_with_cirrhotic_change`, `portal_hypertension_or_decompensated`
+- `texture`: `nodularity`, `coarse`, `surface_irregularity`
+- `complications`: `splenomegaly`, `ascites`, `varices`, `portal_hypertension`, `other`
+- `grade`
+
+A stated complication may also support its own independent label.","`SUBTYPE`: `morphologic_cirrhosis_or_LC→0`, `chronic_liver_disease_with_cirrhotic_change→1`, `portal_hypertension_or_decompensated→2`
+- `TEXTURE` priority: `surface_irregularity→2`, `coarse→1`, `nodularity→0`
+- `COMPLICATIONS`: `splenomegaly→0`, `ascites→1`, `varices→2`, `portal_hypertension→3`, `other→4`","- `1`: cirrhosis/LC without complication
+- `2`: moderate or chronic liver disease with cirrhotic change
+- `3`: decompensated/advanced or any listed complication",SUBTYPE|TEXTURE|COMPLICATIONS
+14,CHRONIC_PYELONEPHRITIS,Chronic pyelonephritis,"US, CT",Included,"Synonyms: CPN, chronic pyelonephritis, 만성 신우신염.
+
+Allowed internal semantic findings:
+- `texture`: `cortical_thinning`, `scar`, `irregular_contour`
+- size keys for kidney length/atrophy-related measurement
+- `laterality`
+- `extent`: `focal_scarring`, `diffuse_atrophy`, `severe_atrophy_nonfunctioning`
+
+Requires explicit chronic-pyelonephritis wording. Scarring, cortical thinning, or a small kidney without that diagnosis does not support this label.","`TEXTURE` priority: `irregular_contour→2`, `scar→1`, `cortical_thinning→0`
+- `SIZE`: decimal kidney-length/atrophy measurement","- `1`: focal/scarring
+- `2`: diffuse atrophy
+- `3`: severe atrophy/nonfunctioning kidney",TEXTURE|SIZE
+15,PELVIC_FLUID,Pelvic fluid,"US, CT",Excluded,"Synonyms and broader equivalent report terms: pelvic fluid, pelvic ascites, free fluid, ascites, intraperitoneal free fluid, free intraperitoneal fluid, abdominopelvic free fluid, peritoneal fluid, abdominal ascites, 골반강 액체, 복수.
+
+Allowed internal semantic findings:
+- `amount`: `scanty_small`, `moderate`, `large_massive`
+
+Do not use numeric `size_value` for amount wording.","Legacy `SIZE` is categorical:
+
+- `scanty_small→0`
+- `moderate→1`
+- `large_massive→2`","- `1`: scanty/small or unspecified
+- `2`: moderate
+- `3`: large/massive",SIZE
+16,COMET_TAIL_ARTIFACT,Comet-tail artifact,US,Excluded,"Synonyms: comet-tail artifact, comet tail artifact, reverberation artifact, 혜성꼬리 인공음영.
+
+Allowed internal semantic findings:
+- `texture`: `reverberation`, `comet_tail`
+- `location`: `gallbladder_wall`, `other`
+
+Twinkling alone is excluded; `twinkling/comet-tail artifact` supports `comet_tail`.","`TEXTURE`: `reverberation→0`, `comet_tail→1`
+- `LOCATION`: `gallbladder_wall→0`, `other→1`",- `1`: present,TEXTURE|LOCATION
+17,BILE_DUCT_DILATATION,Bile duct dilatation,"US, CT",Included,"Synonyms: biliary dilatation, bile duct dilatation, CBD dilatation, CHD dilatation, EHD dilatation, extrahepatic duct dilatation, central bile duct dilatation, 담관 확장, 총담관 확장.
+
+Allowed internal semantic findings:
+- `location`: `CBD`, `CHD`, `EHD`
+- `subtype`: `extrahepatic`, `both_IHD_and_EHD`
+- size keys for duct diameter
+- `grade`
+- `obstruction`: `present`, `absent`
+- `etiology`: `obstructive`, `senile_change`, `post_cholecystectomy`, `biliary_enteric_anastomosis`, `other`
+
+Scope:
+- IHD-only dilatation → `INTRAHEPATIC_DUCT_DILATATION` only.
+- CBD/CHD/EHD-only → this label only.
+- IHD + EHD/CBD/CHD → both labels, and this label gets `subtype=""both_IHD_and_EHD""`.
+- `EHD: no dilatation` or `without central bile duct dilatation` explicitly negates this label.","`LOCATION`: `CBD→0`, `CHD→1`, `EHD→2`
+- `SUBTYPE`: `extrahepatic→1`, `both_IHD_and_EHD→2`
+- Existing code `0=IHD` is reserved and should not be emitted because IHD-only disease belongs to `INTRAHEPATIC_DUCT_DILATATION`.
+- `SIZE`: decimal duct diameter","- `1`: mild/unspecified or diameter ≤10 mm
+- `2`: moderate or diameter >10 to 15 mm
+- `3`: marked/severe, diameter >15 mm, or obstructive stone/stricture/mass/tumour
+- Explicit absence of obstruction caps the tier at `2`.
+- Senile change, post-cholecystectomy state, or biliary-enteric anastomosis does not by itself justify `3`.
+- Explicit textual grade wins over numeric diameter.",LOCATION|SUBTYPE|SIZE
+18,INTRAHEPATIC_DUCT_DILATATION,Intrahepatic duct dilatation,"US, CT",Included,"Synonyms: IHD dilatation, intrahepatic duct dilatation, intrahepatic bile duct dilatation, peripheral IHD dilatation, 간내담관 확장.
+
+Allowed internal semantic findings:
+- size keys
+- `subtype`: `focal`, `diffuse`
+- `grade`
+
+`both lobes`, `both peripheral IHD`, or `bilateral` → `diffuse`; one named duct/lobe → `focal`.","`SIZE`: decimal diameter
+- `SUBTYPE`: `focal→0`, `diffuse→1`","- `1`: borderline/mild/focal or unspecified
+- `2`: moderate
+- `3`: marked/severe",SIZE|SUBTYPE
+19,CHRONIC_CHOLECYSTITIS,Chronic cholecystitis,"US, CT",Included,"Synonyms: chronic cholecystitis, 만성 담낭염.
+
+Allowed internal semantic findings:
+- `texture`: `wall_thickening`, `atrophic`, `contracted`
+- `subtype`: `with_stone`, `without_stone`
+- `grade`
+- `complications`: `obstruction`
+
+Requires explicit chronic-cholecystitis wording. Wall thickening attributed to adenomyomatosis or left undiagnosed does not support this label.","`TEXTURE` priority: `contracted→2`, `atrophic→1`, `wall_thickening→0`
+- `SUBTYPE`: `with_stone→0`, `without_stone→1`","- `1`: mild or unspecified
+- `2`: wall thickening
+- `3`: atrophic/contracted or with stone/obstruction; also subject to §7.3",TEXTURE|SUBTYPE
+20,CHRONIC_LIVER_DISEASE,Chronic liver disease,"US, CT",Excluded,"Synonyms: CLD, chronic liver disease, chronic hepatopathy, 만성 간질환.
+
+Allowed internal semantic findings:
+- `texture`: `coarse_echo`, `coarse_parenchyma`, `heterogeneous`
+- `grade`
+- `features`: `cirrhotic_change`
+
+A coarse texture alone without an explicit chronic-liver-disease diagnosis does not support this label.",`TEXTURE`: `heterogeneous→1`; otherwise `coarse_echo/coarse_parenchyma→0`,"- `1`: mild or unspecified
+- `2`: moderate
+- `3`: severe/advanced or explicit cirrhotic change",TEXTURE
+21,ARTERIOPORTAL_SHUNT,Arterioportal shunt,CT,Excluded,"Synonyms: AP shunt, arterioportal shunt, 동정맥문맥 단락.
+
+Allowed internal semantic findings:
+- `flow`: `early_enhancement`, `transient_hepatic_attenuation_difference`
+- size keys
+- `subtype`: `transient`, `persistent`
+- `grade`
+- `features`: `clinically_significant`","`FLOW`: `early_enhancement→0`, `transient_hepatic_attenuation_difference→1`
+- `SIZE`: decimal `size_value`
+- `SUBTYPE`: `transient→0`, `persistent→1`","- `1`: small/focal or unspecified
+- `2`: moderate
+- `3`: large/persistent or explicitly clinically significant",FLOW|SIZE|SUBTYPE
+22,SPLENOMEGALY,Splenomegaly,"US, CT",Included,"Synonyms: splenomegaly, enlarged spleen, spleen enlargement, somewhat enlarged spleen, 비장비대.
+
+Allowed internal semantic findings:
+- size keys for splenic length
+- `grade`
+
+Cirrhosis with splenomegaly supports both this label and a cirrhosis complication.",`SIZE`: decimal splenic length,"- `1`: mild/borderline/unspecified or length <150 mm
+- `2`: moderate or 150–199 mm
+- `3`: marked/massive/severe or ≥200 mm
+- Explicit textual grade wins over size.",SIZE
+23,ANGIOMYOLIPOMA,Angiomyolipoma,"US, CT",Included,"Synonyms: AML, angiomyolipoma, renal angiomyolipoma, 혈관근지방종.
+
+Allowed internal semantic findings:
+- `texture`: `fat_containing`, `hyperechoic`
+- `count`
+- size keys
+- `laterality`
+- `complications`: `bleeding`, `hemorrhage`","`TEXTURE`: `fat_containing→0`, `hyperechoic→1`; prefer `fat_containing` when both occur
+- `COUNT`: generic count mapping
+- `SIZE`: decimal `size_value`","- `1`: <20 mm or size unknown
+- `2`: 20–40 mm inclusive
+- `3`: >40 mm or bleeding/hemorrhage",TEXTURE|COUNT|SIZE
+24,SUBSEROSAL_MYOMA,Subserosal myoma,"US, CT",Excluded,"Synonyms and broader equivalent report terms: uterine myoma, uterine myomas, uterine fibroid, uterine fibroids, uterine leiomyoma, uterine leiomyomas, myoma uteri, myomatous uterus, fibroid, subserosal myoma, leiomyoma, calcified uterine myoma, 자궁근종.
+
+Allowed internal semantic findings:
+- size keys
+- `count`
+- `change`
+- `features`: `mass_effect`, `adjacent_organ_compression`, `sarcomatous_concern`, `calcified`, `degenerated`, `hyalinized`
+
+Rules:
+- Keep the label name `SUBSEROSAL_MYOMA`, but code any uterine myoma/fibroid/leiomyoma regardless of stated location.
+- Use the largest current myoma.
+- Calcified, degenerated, or hyalinized wording is a benign descriptor and should be preserved in `features` without inventing malignancy.
+- Ovarian lesions are out of scope.
+- `s/p hysterectomy` alone does not negate current myoma.","`SIZE`: decimal largest myoma size
+- `COUNT`: generic count mapping","- `1`: <30 mm or size unknown
+- `2`: 30–69 mm
+- `3`: ≥70 mm, mass effect/compression, rapid growth, or sarcomatous concern
+- Calcified, degenerated, or hyalinized wording alone does not raise the tier.",SIZE|COUNT
+25,PANCREATIC_CYST,Pancreatic cyst,"US, CT",Included,"Synonyms: pancreatic cyst, pancreas cystic lesion, pancreatic cystic lesion, cystic lesion at the pancreas head/body/tail/neck, serous cystadenoma, 췌장 낭종, 췌장 낭성 병변.
+
+Allowed internal semantic findings:
+- size keys
+- `count`
+- `subtype`: `simple`, `IPMN_suspected`, `MCN_suspected`, `solid_part_or_complex`, `other_unspecified`
+- `mural_nodule`
+- `features`: `solid_component`, `complex`, `high_risk`, `malignancy_concern`
+
+Rules:
+- IPMN and MCN are dual-coded under §3.3.
+- Serous cystadenoma → `other_unspecified`, not `MUCINOUS_CYSTADENOMA`.
+- A pancreatic fat-density lesion belongs to `FAT_DENSITY_NODULE`.
+- **[v3.2]** An unqualified pancreatic cyst → `subtype=""other_unspecified""` (§2.5).
+- **[v3.2]** A pancreatic cystic lesion stated as a fact but interpreted with a hedge (`--> BD-IPMN likely`) is `PANCREATIC_CYST assert=1` with `subtype=""IPMN_suspected""`, while `IPMN` takes `assert=2` (§1.3(bis)).","`SIZE`: decimal largest cyst size
+- `COUNT`: generic count mapping
+- `SUBTYPE`: `simple→0`, `IPMN_suspected→1`, `MCN_suspected→2`, `solid_part_or_complex→3`, `other_unspecified→4`
+- `MURAL_NODULE`: `absent→0`, `present→1`","- `1`: simple/unspecified <20 mm or size unknown
+- `2`: 20–29 mm without mural nodule/solid part
+- `3`: ≥30 mm, mural nodule, solid component, complex/high-risk feature, or malignancy concern",SIZE|COUNT|SUBTYPE|MURAL_NODULE
+26,HOURGLASS_GALLBLADDER,Hourglass gallbladder,"US, CT",Excluded,"Synonyms and broader equivalent report terms: hourglass gallbladder, hourglass appearance of the GB, Phrygian cap, gallbladder variant, bilobed GB, bilobed gallbladder, 담낭 변형, 프리지안 캡.
+
+Allowed internal semantic findings:
+- `subtype`: `phrygian_cap`, `hourglass`, `variant`
+
+Mapping:
+- Phrygian cap → `phrygian_cap`.
+- Hourglass appearance → `hourglass`.
+- Bilobed GB or nonspecific gallbladder variant → `variant`.","`SUBTYPE`: `phrygian_cap→0`, `hourglass→1`, `variant→2`",- `1`: variant present,SUBTYPE
+27,IPMN,Intraductal papillary mucinous neoplasm,"US, CT",Included,"Synonyms: IPMN, intraductal papillary mucinous neoplasm, BD-IPMN, BD-type IPMN, branch duct IPMN, MD-IPMN, main duct IPMN, mixed-type IPMN, 췌장관내 유두상 점액종양.
+
+Allowed internal semantic findings:
+- `location`: `pancreas_head`, `pancreas_body`, `pancreas_tail`, `diffuse_multifocal`, `uncinate`
+- `count`
+- `subtype`: `branch_duct`, `main_duct`, `mixed_type`, `unspecified`
+- size keys
+- `mural_nodule`
+- `features`: `solid_component`, `high_risk_stigmata`, `malignancy_concern`
+
+Rules:
+- An affirmed/possible IPMN must always include `subtype`; use `unspecified` when the duct type is not named.
+- Branch-duct size = largest cyst/branch-duct lesion diameter.
+- Main-duct size = main pancreatic duct diameter.
+- Mixed type = main-duct diameter when stated, otherwise largest cystic component.
+- Pancreas neck maps to `pancreas_body`.
+- Also annotate `PANCREATIC_CYST` under §3.3.","`LOCATION`: `pancreas_head→0`, `pancreas_body→1`, `pancreas_tail→2`, `diffuse_multifocal→3`, `uncinate→4`
+- `COUNT`: generic count mapping
+- `SUBTYPE`: `branch_duct→0`, `main_duct→1`, `mixed_type→2`, `unspecified→3`
+- `SIZE`: decimal size selected under the runtime prompt's subtype-specific source rule
+- `MURAL_NODULE`: `absent→0`, `present→1`","| subtype | size | tier |
+|---|---:|---:|
+| main duct | <10 mm or unknown | `2` |
+| main duct | ≥10 mm | `3` |
+| branch duct | <20 mm or unknown | `1` |
+| branch duct | 20–<30 mm | `2` |
+| branch duct | ≥30 mm | `3` |
+| mixed type | any | `3` |
+| unspecified | any | `2` |
+
+Mural nodule, solid component, high-risk stigmata, or malignancy concern overrides to `3`.",LOCATION|COUNT|SUBTYPE|SIZE|MURAL_NODULE
+28,SPLENIC_CYST,Splenic cyst,"US, CT",Included,"Synonyms: splenic cyst, spleen cyst, 비장 낭종.
+
+Allowed internal semantic findings:
+- size keys
+- `count`
+- `subtype`: `simple`, `complex`
+- `complications`: `symptomatic`, `rupture`, `hemorrhage`, `infection`
+- `features`: `septation`, `thick_wall`, `irregular_wall`, `mural_calcification`, `internal_debris`, `solid_component`, `enhancing_component`, `hydatid_features`, `neoplasm_concern`
+
+An unqualified splenic cyst without complex features → `simple`. Calcification, granuloma, or infarct alone is not a splenic cyst.","`SIZE`: decimal `size_value`
+- `COUNT`: generic count mapping
+- `SUBTYPE`: `simple→0`, `complex→1`","- `1`: simple <50 mm or size unknown
+- `2`: simple ≥50 mm
+- `3`: complex, symptomatic, rupture, hemorrhage, infection, or neoplasm concern",SIZE|COUNT|SUBTYPE
+29,BILIARY_HAMARTOMA,Biliary hamartoma,"US, CT",Excluded,"Synonyms: biliary hamartoma, von Meyenburg complex, VMC, 담관 과오종.
+
+Allowed internal semantic findings:
+- `texture`: `starry_sky`, `multiple_tiny`
+- `burden`: `multiple_tiny`, `innumerable`
+- `features`: `atypical`, `indeterminate`, `suspicious_malignant_mimic`
+
+Requires explicit hamartoma/VMC wording. Multiple small hepatic cysts alone do not support this label.","`TEXTURE`: `starry_sky→0`, `multiple_tiny→1`
+- Existing `COUNT`: `multiple_tiny→0`, `innumerable→1`; use raw `burden`, not the generic count codebook","- `1`: typical
+- `2`: atypical/indeterminate
+- `3`: suspicious malignant mimic",TEXTURE|COUNT
+30,FATTY_PANCREAS,Fatty pancreas,"US, CT",Included,"Synonyms: fatty pancreas, pancreatic steatosis, fatty infiltration of pancreas, 췌장 지방침윤.
+
+Allowed internal semantic findings:
+- `texture`: `bright_pancreas`, `increased_echogenicity`, `fatty_infiltration`, `low_attenuation`
+- `grade`
+
+A focal intrapancreatic lipoma/fat-density lesion belongs to `FAT_DENSITY_NODULE`.","`TEXTURE`: `bright_pancreas/increased_echogenicity→0`, `fatty_infiltration/low_attenuation→1`",- `1/2/3`: mild/moderate/severe; unspecified → `1`,TEXTURE
+31,MUCINOUS_CYSTADENOMA,Mucinous cystadenoma,CT,Excluded,"Synonyms: MCN, mucinous cystic neoplasm, mucinous cystadenoma, 점액성 낭성종양.
+
+Allowed internal semantic findings:
+- size keys
+- `location`: `pancreas_tail`, `pancreas_body`, `pancreas_head`
+- `features`: `septated`, `capsule`, `ovarian_stroma_suspected`, `high_risk`, `malignancy_concern`
+
+Serous cystadenoma is not this label. Also annotate `PANCREATIC_CYST` with `subtype=""MCN_suspected""`.","`SIZE`: decimal `size_value`
+- `LOCATION`: `pancreas_tail→0`, `pancreas_body→1`, `pancreas_head→2`
+- `SUBTYPE` priority when several features are present: `ovarian_stroma_suspected→2`, `capsule→1`, `septated→0`","- `1`: <30 mm or size unknown
+- `2`: ≥30 mm
+- `3`: high-risk feature or malignancy concern",SIZE|LOCATION|SUBTYPE
+32,HEPATOMEGALY,Hepatomegaly,"US, CT",Excluded,"Synonyms: hepatomegaly, enlarged liver, liver enlargement, increased liver size/span, 간비대.
+
+Allowed internal semantic findings:
+- size keys for liver length/span
+- `subtype`: `fatty_infiltrative`, `inflammatory_hepatitis`, `congestive_venous`, `storage_infiltrative`, `neoplastic_infiltrative`
+- `location`: `diffuse_whole_liver`, `lobe_or_segment_specified`, `venous_congestion_clue`
+- `grade`
+- `cause`: compatible explicit cause wording
+
+Assign cause/subtype only when the report itself links hepatomegaly to that cause. Isolated lobar extension or anatomic variant without the word hepatomegaly does not support this label.","`SIZE`: decimal liver length/span
+- `SUBTYPE`: `fatty_infiltrative→1`, `inflammatory_hepatitis→2`, `congestive_venous→3`, `storage_infiltrative→4`, `neoplastic_infiltrative→5`
+- `LOCATION`: `diffuse_whole_liver→1`, `lobe_or_segment_specified→2`, `venous_congestion_clue→3`","- `1`: mild/borderline/unspecified or span <180 mm
+- `2`: moderate/definite or 180–199 mm
+- `3`: marked/massive/severe or ≥200 mm
+- Explicit textual grade wins over size.",SIZE|SUBTYPE|LOCATION
+33,MALIGNANCY,Malignancy,"US, CT",Included,"Synonyms: cancer, malignancy, malignant tumour/tumor, carcinoma, HCC, hepatocellular carcinoma, RCC, renal cell carcinoma, cholangiocarcinoma, pancreatic cancer, gallbladder cancer, metastasis, metastatic tumour/tumor, 악성, 암, 악성종양, 간암, 간세포암, 신세포암, 담관암, 췌장암, 담낭암, 전이.
+
+Allowed internal semantic findings:
+- `subtype`: `HCC`, `RCC`, `cholangiocarcinoma`, `metastasis`, `pancreatic_cancer`, `gallbladder_cancer`, `other_malignancy`
+- `location`: `liver`, `kidney`, `pancreas`, `gallbladder_biliary`, `spleen`, `adrenal`, `retroperitoneum`, `other_unspecified`
+- `count`
+- size keys
+- `change`
+- `features`: `recurrent`, `residual`, `metastatic`, `malignant_cystic_feature`
+
+Possible/suspicious malignancy uses `assert=2`; definite malignancy, recurrence, or metastasis uses `assert=1`.
+
+---","`SUBTYPE`: `HCC→0`, `RCC→1`, `cholangiocarcinoma→2`, `metastasis→3`, `pancreatic_cancer→4`, `gallbladder_cancer→5`, `other_malignancy→6`
+- `LOCATION`: `liver→0`, `kidney→1`, `pancreas→2`, `gallbladder_biliary→3`, `spleen→4`, `adrenal/retroperitoneum/other_unspecified→5`
+- `COUNT`: generic count mapping
+- `SIZE`: decimal largest malignant/suspicious lesion size","- `2`: possible/suspicious malignancy (`assert=2`)
+- `3`: definite malignancy, recurrence, residual active cancer, or metastasis (`assert=1`)
+- Tier `1` is not used.",SUBTYPE|LOCATION|COUNT|SIZE

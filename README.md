@@ -86,6 +86,21 @@ the per-finding AUROCs over the findings that have at least one positive and one
 For k-fold cross-validation, prepare one bundle per fold (with that fold's `split` column and preprocessing fitted on
 that fold's training patients) and run the same commands on each bundle.
 
+## Report annotation
+
+The findings used as model inputs and targets were extracted from the free-text abdominal ultrasound and CT reports
+with a large language model. The `annotation/` folder documents that step:
+
+| File | Content |
+| --- | --- |
+| `annotation/annotation_prompt_v3.2.md` | the annotation prompt (version 3.2): assertion and negation rules, modality isolation, synonyms, output coding and severity tiers for 33 labels, and the output JSON schema |
+| `annotation/annotation_definition_crosswalk.csv` | one row per label: synonyms and allowed attributes, output coding, severity tiers, coded attributes, and whether the label is one of the 22 prediction targets (`prediction_subset`) |
+
+The prompt is the version used in the study with two kinds of edits for publication: the patient and visit identifiers
+in the output example are placeholders, and example sentences that were quoted from individual reports were rewritten
+(sizes, locations, sides and dates changed). Each rewritten example illustrates the same rule as the original. No other
+text was changed.
+
 ## Reproducibility
 
 Macro AUROC on the test split (final visit of each of 1,781 test patients; seeds averaged), as reported and as
@@ -127,4 +142,5 @@ src/data.py         data bundle loading
 src/graph_model.py  graph models and batching
 src/graph_train.py  graph training loop and recipe
 src/tabular.py      LOCF, logistic regression, LightGBM, XGBoost
+annotation/         report annotation prompt and label definition table
 ```

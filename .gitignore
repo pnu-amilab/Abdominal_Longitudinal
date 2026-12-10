@@ -7,6 +7,8 @@ outputs/
 *.pt
 *.joblib
 *.csv
+# the label definition table is documentation, not data
+!annotation/annotation_definition_crosswalk.csv
 *.parquet
 *.xlsx
 
